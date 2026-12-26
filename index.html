@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="description" content="CS2GO — Counter-Strike 2 in the browser, mirrored for BoarED." />
+    <title>CS2GO — BoarED</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://a.cs2go.3kh0.net" crossorigin="anonymous" />
+    <script>
+      // BoarED is static hosting. CS2GO asks its backend for an optional Steam
+      // session on load; answer "signed out" locally so the page stays error-free.
+      (function () {
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        window.fetch = function (input, init) {
+          var url = typeof input === 'string' ? input : (input && input.url) || '';
+          var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          if (method === 'GET' && url.indexOf('/api/steam?action=session') !== -1) {
+            return Promise.resolve(new Response(JSON.stringify({ profile: null }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' }
+            }));
+          }
+          return origFetch.apply(this, arguments);
+        };
+        // CS2GO tries to register /sw.js for offline caching and swallows the
+        // failure, but Chromium still logs a console error for the missing file.
+        // Decline that optional registration quietly on static hosting.
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.register) {
+            var origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+            navigator.serviceWorker.register = function (url, options) {
+              if (String(url).indexOf('sw.js') !== -1) {
+                return Promise.reject(new Error('Offline service worker is not installed on this static mirror.'));
+              }
+              return origRegister(url, options);
+            };
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-9Fc7VDxU.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BO968aJ3.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
